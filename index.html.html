@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#17133b" />
+  <title>Past Tenses — 4 in a Row</title>
+  <style>
+    :root {
+      --ink: #f8fbff;
+      --muted: #aeb9da;
+      --deep: #08071d;
+      --panel: rgba(17, 14, 53, .88);
+      --line: rgba(255,255,255,.15);
+      --blue: #5f5cff;
+      --blue2: #3432b7;
+      --cyan: #5fe9ff;
+      --yellow: #ffd84f;
+      --pink: #ff5fa8;
+      --green: #5bf0ae;
+      --red: #ff667d;
+      --purple: #9d78ff;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; }
+    body {
+      color: var(--ink);
+      background: var(--deep);
+      font-family: Inter, ui-rounded, "Avenir Next", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    button { font: inherit; }
+    button:focus-visible { outline: 3px solid white; outline-offset: 3px; }
+
+    .game {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      min-height: 580px;
+      overflow: hidden;
+      isolation: isolate;
+      background:
+        radial-gradient(circle at 20% 20%, rgba(92,75,255,.24), transparent 28%),
+        radial-gradient(circle at 82% 25%, rgba(255,69,164,.17), transparent 24%),
+        linear-gradient(145deg, #111345 0%, #0d1032 48%, #08071d 100%);
+    }
+    .game::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      opacity: .23;
+      pointer-events: none;
+      background-image: radial-gradient(circle, white 1px, transparent 1px);
+      background-size: 38px 38px;
+      mask-image: linear-gradient(180deg, black, transparent 70%);
+    }
+
+    .topbar {
+      position: absolute;
+      z-index: 50;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 15px;
+      padding: 9px 16px;
+      border-bottom: 1px solid var(--line);
+      background: rgba(8,7,29,.82);
+      box-shadow: 0 8px 30px rgba(0,0,0,.24);
+      backdrop-filter: blur(14px);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .brand-logo {
+      display: grid;
+      grid-template-columns: repeat(2,12px);
+      grid-template-rows: repeat(2,12px);
+      gap: 2px;
+      width: 42px;
+      height: 42px;
+      place-content: center;
+      flex: 0 0 auto;
+      border-radius: 13px;
+      background: linear-gradient(145deg, #4c4cec, #29257f);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.2), 0 7px 20px rgba(34,32,145,.35);
+    }
+    .brand-logo i { border-radius: 50%; background: var(--yellow); box-shadow: inset 0 -2px 0 rgba(0,0,0,.15); }
+    .brand-logo i:nth-child(2), .brand-logo i:nth-child(3) { background: var(--pink); }
+    .brand strong, .brand small { display: block; }
+    .brand strong { font-size: 14px; letter-spacing: .04em; }
+    .brand small { margin-top: 2px; color: var(--muted); font-size: 9px; letter-spacing: .08em; text-transform: uppercase; }
+
+    .score-strip { display: flex; align-items: center; gap: 7px; }
+    .score-box {
+      min-width: 78px;
+      padding: 6px 9px;
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      text-align: center;
+      background: rgba(255,255,255,.055);
+    }
+    .score-box small { display: block; color: var(--muted); font-size: 7px; font-weight: 900; letter-spacing: .12em; text-transform: uppercase; }
+    .score-box strong { display: block; margin-top: 1px; color: var(--yellow); font-size: 15px; }
+    .icon-btn {
+      width: 39px;
+      height: 39px;
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      color: white;
+      background: rgba(255,255,255,.055);
+      cursor: pointer;
+      transition: .18s ease;
+    }
+    .icon-btn:hover { transform: translateY(-2px); background: rgba(95,92,255,.25); }
+
+    .play-area {
+      position: absolute;
+      z-index: 3;
+      inset: 64px 0 0;
+      display: grid;
+      grid-template-columns: 220px minmax(420px, 720px) 220px;
+      justify-content: center;
+      gap: clamp(12px,2vw,25px);
+      align-items: center;
+      padding: 18px;
+    }
+
+    .side-card {
+      align-self: center;
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      background: var(--panel);
+      box-shadow: 0 20px 55px rgba(0,0,0,.3), inset 0 1px 0 rgba(255,255,255,.09);
+      backdrop-filter: blur(14px);
+    }
+    .side-label { color: var(--cyan); font-size: 8px; font-weight: 950; letter-spacing: .13em; text-transform: uppercase; }
+    .side-title { margin: 6px 0 5px; font-size: 21px; line-height: 1; letter-spacing: -.035em; }
+    .side-copy { margin: 0; color: var(--muted); font-size: 10px; line-height: 1.45; }
+
+    .player-card { display: grid; grid-template-columns: 47px 1fr; gap: 10px; align-items: center; margin-top: 15px; padding: 10px; border-radius: 13px; background: rgba(255,255,255,.045); }
+    .player-disc { width: 45px; height: 45px; border-radius: 50%; box-shadow: inset 0 -7px 0 rgba(0,0,0,.14), 0 6px 12px rgba(0,0,0,.25); }
+    .player-disc.you { background: radial-gradient(circle at 35% 28%, #fff5a8, var(--yellow) 42%, #d99117 100%); }
+    .player-disc.bot { background: radial-gradient(circle at 35% 28%, #ffb6d5, var(--pink) 42%, #be286a 100%); }
+    .player-card small { display: block; color: var(--muted); font-size: 8px; font-weight: 900; text-transform: uppercase; }
+    .player-card strong { display: block; margin-top: 2px; font-size: 13px; }
+
+    .steps { margin: 15px 0 0; padding: 0; list-style: none; counter-reset: steps; }
+    .steps li { position: relative; min-height: 31px; margin-bottom: 8px; padding: 5px 0 0 36px; color: #d9e2f7; font-size: 10px; line-height: 1.35; counter-increment: steps; }
+    .steps li::before { content: counter(steps); position: absolute; left: 0; top: 0; display: grid; place-items: center; width: 27px; height: 27px; border-radius: 8px; color: #151636; font-weight: 950; background: var(--cyan); }
+
+    .bank-meter { margin-top: 15px; padding: 11px; border: 1px solid rgba(95,233,255,.18); border-radius: 12px; text-align: center; background: rgba(95,233,255,.055); }
+    .bank-meter strong { display: block; color: var(--cyan); font-size: 24px; }
+    .bank-meter span { display: block; margin-top: 2px; color: var(--muted); font-size: 8px; font-weight: 850; letter-spacing: .08em; text-transform: uppercase; }
+
+    .rule-list { display: grid; gap: 8px; margin-top: 14px; }
+    .rule-chip { padding: 9px 10px; border-left: 3px solid var(--cyan); border-radius: 8px; color: #cdd6ed; font-size: 9px; line-height: 1.4; background: rgba(103,232,249,.055); }
+    .rule-chip:nth-child(2) { border-color: var(--yellow); background: rgba(255,216,79,.055); }
+    .rule-chip:nth-child(3) { border-color: var(--pink); background: rgba(255,95,168,.055); }
+    .rule-chip b { color: white; }
+
+    .streak-card { margin-top: 13px; padding: 11px; border: 1px solid var(--line); border-radius: 12px; text-align: center; background: rgba(255,255,255,.04); }
+    .streak-card small { color: var(--muted); font-size: 8px; font-weight: 900; letter-spacing: .1em; text-transform: uppercase; }
+    .streak-card strong { display: block; margin-top: 2px; color: var(--yellow); font-size: 25px; }
+
+    .board-zone { position: relative; align-self: center; min-width: 0; text-align: center; }
+    .turn-banner {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      min-height: 42px;
+      margin-bottom: 8px;
+      padding: 8px 15px;
+      border: 1px solid rgba(255,216,79,.27);
+      border-radius: 13px;
+      background: rgba(13,12,42,.85);
+      box-shadow: 0 9px 25px rgba(0,0,0,.2);
+    }
+    .turn-mini-disc { width: 23px; height: 23px; border-radius: 50%; background: var(--yellow); box-shadow: inset 0 -4px 0 rgba(0,0,0,.13); }
+    .turn-banner.bot .turn-mini-disc { background: var(--pink); }
+    .turn-banner strong { font-size: 12px; }
+    .turn-banner span { color: var(--muted); font-size: 9px; }
+
+    .column-buttons {
+      display: grid;
+      grid-template-columns: repeat(7,1fr);
+      gap: clamp(4px,1vw,8px);
+      width: min(100%, 660px);
+      margin: 0 auto 6px;
+      padding: 0 12px;
+    }
+    .column-btn {
+      height: 32px;
+      border: 1px solid rgba(255,255,255,.14);
+      border-radius: 9px 9px 5px 5px;
+      color: white;
+      font-size: 10px;
+      font-weight: 950;
+      background: rgba(255,255,255,.055);
+      cursor: pointer;
+      transition: .16s ease;
+    }
+    .column-btn::before { content: "▼ "; color: var(--yellow); }
+    .column-btn:hover:not(:disabled), .column-btn.selected { color: #151638; background: var(--yellow); transform: translateY(3px); }
+    .column-btn:hover:not(:disabled)::before, .column-btn.selected::before { color: #151638; }
+    .column-btn:disabled { opacity: .28; cursor: not-allowed; }
+
+    .board-stand {
+      position: relative;
+      width: min(100%, 660px);
+      margin: 0 auto;
+      padding: clamp(11px,1.6vw,17px);
+      border-radius: 25px 25px 17px 17px;
+      background: linear-gradient(145deg, #6465ff 0%, #3c3bc6 46%, #292788 100%);
+      box-shadow: inset 0 3px 0 rgba(255,255,255,.22), inset 0 -8px 0 rgba(0,0,0,.13), 0 23px 48px rgba(0,0,0,.42), 0 0 55px rgba(86,82,255,.2);
+      transform: perspective(900px) rotateX(2deg);
+    }
+    .board {
+      display: grid;
+      grid-template-columns: repeat(7,1fr);
+      grid-template-rows: repeat(6,1fr);
+      gap: clamp(5px,1.1vw,10px);
+      aspect-ratio: 7/6;
+    }
+    .cell {
+      position: relative;
+      display: grid;
+      place-items: center;
+      min-width: 0;
+      padding: 0;
+      border: 0;
+      border-radius: 50%;
+      background: radial-gradient(circle at 50% 44%, #08091f 0 57%, #202064 59% 66%, transparent 68%);
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .cell::after { content: ""; position: absolute; inset: 9%; border-radius: 50%; box-shadow: inset 0 8px 10px rgba(0,0,0,.55), inset 0 -2px 2px rgba(255,255,255,.07); pointer-events: none; }
+    .disc {
+      position: absolute;
+      z-index: 2;
+      inset: 12%;
+      border-radius: 50%;
+      box-shadow: inset 0 -8px 0 rgba(0,0,0,.14), inset 0 3px 0 rgba(255,255,255,.28), 0 5px 10px rgba(0,0,0,.25);
+    }
+    .disc.player { background: radial-gradient(circle at 34% 28%, #fff8b5 0 8%, var(--yellow) 38%, #e39f20 100%); }
+    .disc.bot { background: radial-gradient(circle at 34% 28%, #ffd0e4 0 8%, var(--pink) 38%, #bc2867 100%); }
+    .disc.drop { animation: chipDrop .47s cubic-bezier(.2,.8,.25,1.15) both; }
+    @keyframes chipDrop { from { transform: translateY(-620%); } to { transform: translateY(0); } }
+    .cell.winner .disc { animation: winnerPulse .6s ease-in-out infinite alternate; box-shadow: 0 0 0 5px white, 0 0 28px white, inset 0 -8px 0 rgba(0,0,0,.14); }
+    @keyframes winnerPulse { to { transform: scale(.85); filter: brightness(1.3); } }
+
+    .board-feet { position: absolute; z-index: -1; left: 6%; right: 6%; bottom: -26px; display: flex; justify-content: space-between; }
+    .board-feet::before, .board-feet::after { content: ""; width: 27%; height: 35px; border-radius: 0 0 18px 18px; background: linear-gradient(#292788,#1b195f); box-shadow: 0 12px 20px rgba(0,0,0,.3); }
+    .keyboard-tip { margin: 31px 0 0; color: #818dac; font-size: 8px; letter-spacing: .07em; }
+
+    .overlay {
+      position: absolute;
+      z-index: 100;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+      background: radial-gradient(circle at 50% 27%, rgba(96,81,255,.27), transparent 34%), rgba(5,4,20,.82);
+      backdrop-filter: blur(10px);
+      transition: opacity .3s ease, visibility .3s ease;
+    }
+    .overlay.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+
+    .intro-card, .question-card, .result-card {
+      position: relative;
+      width: min(94vw, 720px);
+      max-height: 92vh;
+      overflow: auto;
+      padding: clamp(24px,5vw,45px);
+      border: 1px solid rgba(255,255,255,.2);
+      border-radius: 30px;
+      text-align: center;
+      background: linear-gradient(145deg, rgba(30,25,87,.98), rgba(9,8,31,.98));
+      box-shadow: 0 35px 100px rgba(0,0,0,.52), inset 0 1px 0 rgba(255,255,255,.12);
+    }
+    .game-chip { display: inline-flex; align-items: center; gap: 7px; padding: 6px 11px; border: 1px solid rgba(95,233,255,.3); border-radius: 99px; color: var(--cyan); font-size: 8px; font-weight: 950; letter-spacing: .13em; text-transform: uppercase; background: rgba(95,233,255,.065); }
+    .intro-board { display: grid; grid-template-columns: repeat(4,35px); gap: 4px; justify-content: center; margin: 17px auto 13px; padding: 9px; width: max-content; border-radius: 14px; background: #4542d0; transform: rotate(-3deg); box-shadow: 0 12px 25px rgba(0,0,0,.3); }
+    .intro-board i { width: 35px; height: 35px; border-radius: 50%; background: #10102f; box-shadow: inset 0 4px 7px rgba(0,0,0,.5); }
+    .intro-board i:nth-child(1), .intro-board i:nth-child(6), .intro-board i:nth-child(11), .intro-board i:nth-child(16) { background: var(--yellow); }
+    .intro-board i:nth-child(4), .intro-board i:nth-child(7), .intro-board i:nth-child(10) { background: var(--pink); }
+    .intro-title { margin: 0; font-size: clamp(40px,8vw,70px); line-height: .88; letter-spacing: -.06em; text-transform: uppercase; }
+    .intro-title span { display: block; margin-top: 10px; color: var(--yellow); font-size: .45em; letter-spacing: .08em; }
+    .intro-copy { max-width: 560px; margin: 17px auto 0; color: #d0d9f1; font-size: 13px; line-height: 1.5; }
+    .intro-steps { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; margin: 21px 0; }
+    .intro-step { padding: 12px 7px; border: 1px solid rgba(255,255,255,.11); border-radius: 13px; background: rgba(255,255,255,.045); }
+    .intro-step span { display: block; margin-bottom: 5px; font-size: 22px; }
+    .intro-step strong { display: block; font-size: 9px; text-transform: uppercase; }
+    .intro-step small { display: block; margin-top: 3px; color: var(--muted); font-size: 8px; line-height: 1.25; }
+    .start-btn {
+      min-width: 215px;
+      padding: 14px 23px;
+      border: 0;
+      border-radius: 14px;
+      color: #171633;
+      font-weight: 1000;
+      letter-spacing: .04em;
+      background: linear-gradient(100deg, var(--yellow), #fff3a1);
+      box-shadow: 0 10px 27px rgba(255,216,79,.22), inset 0 1px 0 white;
+      cursor: pointer;
+      transition: transform .18s ease;
+    }
+    .start-btn:hover { transform: translateY(-2px); }
+    .intro-note { margin: 11px 0 0; color: #7f8bab; font-size: 8px; }
+
+    .question-card { width: min(94vw, 680px); padding: clamp(21px,4vw,34px); }
+    .question-top { display: flex; justify-content: space-between; align-items: center; gap: 9px; }
+    .question-tag { display: inline-flex; padding: 5px 9px; border-radius: 99px; color: #151636; font-size: 8px; font-weight: 950; letter-spacing: .1em; text-transform: uppercase; background: var(--cyan); }
+    .column-target { color: var(--yellow); font-size: 10px; font-weight: 900; }
+    .question-instruction { margin: 16px 0 5px; color: var(--muted); font-size: 9px; font-weight: 900; letter-spacing: .11em; text-transform: uppercase; }
+    .question-text { margin: 0 auto; max-width: 590px; font-size: clamp(23px,4vw,35px); line-height: 1.14; letter-spacing: -.035em; text-wrap: balance; }
+    .blank { color: var(--yellow); border-bottom: 3px solid var(--yellow); }
+    .answers { display: grid; grid-template-columns: repeat(2,1fr); gap: 8px; margin: 19px 0 10px; }
+    .answer-btn {
+      min-height: 51px;
+      padding: 10px 12px;
+      border: 1px solid rgba(255,255,255,.14);
+      border-radius: 12px;
+      color: white;
+      font-weight: 750;
+      background: rgba(255,255,255,.055);
+      cursor: pointer;
+      transition: .16s ease;
+    }
+    .answer-btn:hover:not(:disabled) { border-color: var(--cyan); transform: translateY(-2px); background: rgba(95,233,255,.08); }
+    .answer-btn.correct { color: #0a2a20; border-color: var(--green); background: var(--green); }
+    .answer-btn.wrong { color: white; border-color: var(--red); background: rgba(255,102,125,.35); animation: shake .3s ease; }
+    @keyframes shake { 33% { transform: translateX(-5px); } 66% { transform: translateX(5px); } }
+    .feedback { min-height: 44px; display: grid; place-items: center; padding: 9px 11px; border-radius: 10px; color: #c7d1e9; font-size: 10px; line-height: 1.4; background: rgba(255,255,255,.04); }
+    .feedback.good { color: var(--green); background: rgba(91,240,174,.08); }
+    .feedback.bad { color: #ffb1be; background: rgba(255,102,125,.08); }
+
+    .result-icon { font-size: 57px; filter: drop-shadow(0 0 20px rgba(255,216,79,.3)); }
+    .result-title { margin: 6px 0 8px; font-size: clamp(34px,7vw,57px); line-height: .95; letter-spacing: -.05em; }
+    .result-copy { max-width: 540px; margin: 0 auto; color: #cbd4ed; font-size: 12px; line-height: 1.48; }
+    .result-stats { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; margin: 18px 0; }
+    .result-stat { padding: 12px 6px; border: 1px solid var(--line); border-radius: 12px; background: rgba(255,255,255,.045); }
+    .result-stat strong { display: block; color: var(--yellow); font-size: 22px; }
+    .result-stat small { color: var(--muted); font-size: 8px; font-weight: 900; letter-spacing: .1em; text-transform: uppercase; }
+    .review { display: none; max-height: 185px; overflow: auto; margin: 11px 0 16px; padding: 3px; text-align: left; }
+    .review.show { display: block; }
+    .review-item { margin-bottom: 6px; padding: 9px 10px; border-left: 3px solid var(--red); border-radius: 8px; color: #cdd6ed; font-size: 9px; line-height: 1.4; background: rgba(255,102,125,.07); }
+    .review-item b { color: var(--green); }
+    .result-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; }
+    .secondary-btn { padding: 11px 16px; border: 1px solid rgba(255,255,255,.14); border-radius: 12px; color: white; font-weight: 850; background: #34345f; cursor: pointer; }
+
+    .toast {
+      position: absolute;
+      z-index: 90;
+      left: 50%;
+      bottom: 23px;
+      max-width: min(90%,500px);
+      padding: 10px 14px;
+      transform: translate(-50%,18px);
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      opacity: 0;
+      color: #dae3f7;
+      font-size: 10px;
+      text-align: center;
+      background: rgba(8,7,29,.94);
+      box-shadow: 0 12px 35px rgba(0,0,0,.4);
+      pointer-events: none;
+      transition: .23s ease;
+    }
+    .toast.show { opacity: 1; transform: translate(-50%,0); }
+    .confetti { position: absolute; z-index: 130; width: 8px; height: 11px; border-radius: 2px; pointer-events: none; animation: burst .9s ease-out forwards; }
+    @keyframes burst { to { transform: translate(var(--dx),var(--dy)) rotate(450deg); opacity: 0; } }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; }
+
+    @media (max-width: 1050px) {
+      .play-area { grid-template-columns: minmax(390px,700px) 205px; }
+      .side-card.instructions { display: none; }
+    }
+    @media (max-width: 760px) {
+      .game { min-height: 540px; }
+      .topbar { height: 57px; padding: 7px 9px; }
+      .brand-logo { width: 37px; height: 37px; }
+      .brand small { display: none; }
+      .score-box:nth-child(2) { display: none; }
+      .play-area { inset: 57px 0 0; display: block; padding: 10px; }
+      .board-zone { max-width: 630px; margin: 0 auto; }
+      .side-card.rules { display: none; }
+      .turn-banner { margin-bottom: 5px; }
+      .keyboard-tip { margin-top: 28px; }
+      .intro-card, .question-card, .result-card { border-radius: 22px; }
+    }
+    @media (max-width: 480px) {
+      .brand strong { font-size: 11px; }
+      .score-box { min-width: 59px; }
+      .icon-btn { width: 35px; height: 35px; }
+      .play-area { padding: 7px 4px; }
+      .column-buttons { padding-inline: 6px; gap: 3px; }
+      .column-btn { height: 29px; font-size: 8px; }
+      .board-stand { padding: 8px; border-radius: 17px; }
+      .board { gap: 4px; }
+      .answers { grid-template-columns: 1fr; }
+      .intro-steps { gap: 5px; }
+      .intro-step { padding: 9px 4px; }
+    }
+    @media (max-height: 670px) {
+      .topbar { height: 54px; }
+      .play-area { inset: 54px 0 0; padding-block: 8px; }
+      .turn-banner { min-height: 35px; margin-bottom: 3px; padding: 6px 11px; }
+      .column-btn { height: 27px; }
+      .board-stand { max-height: calc(100vh - 150px); width: auto; aspect-ratio: 7/6; }
+      .keyboard-tip { display: none; }
+      .side-card { padding: 12px; }
+      .intro-card, .question-card, .result-card { padding: 19px; }
+      .intro-steps { margin: 12px 0; }
+    }
+    @media (prefers-reduced-motion: reduce) { *,*::before,*::after { animation-duration:.01ms!important; animation-iteration-count:1!important; } }
+  </style>
+</head>
+<body>
+  <main class="game" id="game">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo"><i></i><i></i><i></i><i></i></div>
+        <div><strong>Past Tenses: 4 in a Row</strong><small>You vs. ChronoBot</small></div>
+      </div>
+      <div class="score-strip">
+        <div class="score-box"><small>Score</small><strong id="score">0</strong></div>
+        <div class="score-box"><small>Correct</small><strong id="correctCount">0</strong></div>
+        <button class="icon-btn" id="soundBtn" type="button" aria-label="Turn sound off">🔊</button>
+        <button class="icon-btn" id="fullBtn" type="button" aria-label="Full screen">⛶</button>
+      </div>
+    </header>
+
+    <section class="play-area">
+      <aside class="side-card instructions">
+        <span class="side-label">How to play</span>
+        <h2 class="side-title">Get 4 in a row</h2>
+        <p class="side-copy">Make a horizontal, vertical or diagonal line before ChronoBot.</p>
+        <div class="player-card"><span class="player-disc you"></span><div><small>Your chips</small><strong>Yellow</strong></div></div>
+        <div class="player-card"><span class="player-disc bot"></span><div><small>ChronoBot</small><strong>Pink</strong></div></div>
+        <ol class="steps"><li>Choose a column.</li><li>Answer one question.</li><li>Correct answer = yellow chip.</li></ol>
+        <div class="bank-meter"><strong>64</strong><span>questions in the bank</span></div>
+      </aside>
+
+      <section class="board-zone" aria-label="Four in a Row board">
+        <div class="turn-banner" id="turnBanner"><span class="turn-mini-disc"></span><div><strong id="turnTitle">YOUR TURN</strong> <span id="turnText">Choose a column</span></div></div>
+        <div class="column-buttons" id="columnButtons"></div>
+        <div class="board-stand">
+          <div class="board" id="board"></div>
+          <div class="board-feet"></div>
+        </div>
+        <p class="keyboard-tip">You can also press keys 1–7 to choose a column</p>
+      </section>
+
+      <aside class="side-card rules">
+        <span class="side-label">Grammar power</span>
+        <h2 class="side-title">Mixed challenge</h2>
+        <p class="side-copy">Every game uses a new mix of tasks.</p>
+        <div class="rule-list">
+          <div class="rule-chip"><b>Past Simple</b><br>finished actions and events</div>
+          <div class="rule-chip"><b>Past Continuous</b><br>actions in progress</div>
+          <div class="rule-chip"><b>Questions & negatives</b><br>did, was and were</div>
+        </div>
+        <div class="streak-card"><small>Answer streak</small><strong id="streak">0×</strong></div>
+      </aside>
+    </section>
+
+    <div class="toast" id="toast" aria-live="polite"></div>
+
+    <section class="overlay" id="introOverlay">
+      <div class="intro-card">
+        <span class="game-chip">Grammar strategy game</span>
+        <div class="intro-board">
+          <i></i><i></i><i></i><i></i>
+          <i></i><i></i><i></i><i></i>
+          <i></i><i></i><i></i><i></i>
+          <i></i><i></i><i></i><i></i>
+        </div>
+        <h1 class="intro-title">4 in a Row <span>Past Simple vs. Past Continuous</span></h1>
+        <p class="intro-copy">Play against ChronoBot. Choose a column and answer a grammar question. A correct answer drops your yellow chip. A wrong answer gives the move to ChronoBot. Connect four chips before the bot!</p>
+        <div class="intro-steps">
+          <div class="intro-step"><span>1️⃣</span><strong>Choose</strong><small>Click one column</small></div>
+          <div class="intro-step"><span>2️⃣</span><strong>Answer</strong><small>Choose the correct form</small></div>
+          <div class="intro-step"><span>3️⃣</span><strong>Connect</strong><small>Make a line of four</small></div>
+        </div>
+        <button class="start-btn" id="startBtn" type="button">Play against ChronoBot</button>
+        <p class="intro-note">Up to 21 tasks per game • 64-question bank • mistakes review • works offline</p>
+      </div>
+    </section>
+
+    <section class="overlay hidden" id="questionOverlay">
+      <div class="question-card">
+        <div class="question-top"><span class="question-tag" id="questionTag">Past Simple</span><span class="column-target" id="columnTarget">Yellow chip → Column 4</span></div>
+        <p class="question-instruction">Choose one answer</p>
+        <h2 class="question-text" id="questionText">Question</h2>
+        <div class="answers" id="answers"></div>
+        <div class="feedback" id="feedback">Answer correctly to place your chip.</div>
+      </div>
+    </section>
+
+    <section class="overlay hidden" id="resultOverlay">
+      <div class="result-card">
+        <div class="result-icon" id="resultIcon">🏆</div>
+        <span class="game-chip">Game complete</span>
+        <h1 class="result-title" id="resultTitle">You connected four!</h1>
+        <p class="result-copy" id="resultCopy">Excellent strategy and grammar.</p>
+        <div class="result-stats">
+          <div class="result-stat"><strong id="finalScore">0</strong><small>Score</small></div>
+          <div class="result-stat"><strong id="finalAccuracy">0%</strong><small>Accuracy</small></div>
+          <div class="result-stat"><strong id="finalQuestions">0</strong><small>Tasks</small></div>
+        </div>
+        <div class="review" id="review"></div>
+        <div class="result-actions">
+          <button class="start-btn" id="replayBtn" type="button">Play again</button>
+          <button class="secondary-btn" id="reviewBtn" type="button">Review mistakes</button>
+        </div>
+      </div>
+    </section>
+    <p class="sr-only" id="liveStatus" aria-live="polite"></p>
+  </main>
+
+  <script>
+    const questions = [
+      {t:'Past Simple',q:'Last Sunday, we <span class="blank">___</span> to the zoo.',a:['went','were going','go','goed'],c:0,e:'A finished action last Sunday takes Past Simple: went.'},
+      {t:'Past Simple',q:'Mia <span class="blank">___</span> her keys yesterday.',a:['was losing','lost','lose','losed'],c:1,e:'Yesterday is a finished time, so use lost.'},
+      {t:'Past Simple',q:'My brother <span class="blank">___</span> a cake last night.',a:['was making','made','maked','makes'],c:1,e:'A completed action last night takes Past Simple: made.'},
+      {t:'Past Simple',q:'The lesson <span class="blank">___</span> at nine yesterday.',a:['starts','was starting','started','start'],c:2,e:'The lesson started at a finished time.'},
+      {t:'Past Simple',q:'I <span class="blank">___</span> this book two days ago.',a:['finish','was finishing','finished','finishes'],c:2,e:'Two days ago signals Past Simple: finished.'},
+      {t:'Past Simple',q:'Ben <span class="blank">___</span> three photos on holiday.',a:['took','was taking','taked','takes'],c:0,e:'Took is the Past Simple form of take.'},
+      {t:'Past Simple',q:'They <span class="blank">___</span> in Riga for one year in 2024.',a:['live','were live','lived','living'],c:2,e:'The period is finished, so use lived.'},
+      {t:'Past Simple',q:'Sarah <span class="blank">___</span> me after school yesterday.',a:['called','was calling','calls','call'],c:0,e:'This was one completed event: called.'},
+      {t:'Past Simple',q:'The dog <span class="blank">___</span> through the open gate.',a:['runned','was run','ran','runs'],c:2,e:'Ran is the Past Simple form of run.'},
+      {t:'Past Simple',q:'We <span class="blank">___</span> a great film last weekend.',a:['see','were seeing','saw','seen'],c:2,e:'Last weekend is finished, so use saw.'},
+      {t:'Past Simple',q:'Dad <span class="blank">___</span> the groceries in the morning.',a:['buyed','bought','was buy','buys'],c:1,e:'Bought is the Past Simple form of buy.'},
+      {t:'Past Simple',q:'The train <span class="blank">___</span> ten minutes late.',a:['arrived','was arrive','arrive','arrives'],c:0,e:'The arrival was a completed event.'},
+
+      {t:'Past Simple Negative',q:'I <span class="blank">___</span> TV at all last night.',a:["wasn't watch","didn't watched","didn't watch","don't watch"],c:2,e:'Past Simple negative: did not + base verb.'},
+      {t:'Past Simple Negative',q:'Lucy <span class="blank">___</span> her homework yesterday.',a:["didn't forget","wasn't forget","didn't forgot","doesn't forgot"],c:0,e:'Use did not + base verb: did not forget.'},
+      {t:'Past Simple Negative',q:'We <span class="blank">___</span> to school last Monday.',a:["weren't go","didn't went","didn't go","don't went"],c:2,e:'Use did not + go, not went.'},
+      {t:'Past Simple Negative',q:'Tom <span class="blank">___</span> the answer.',a:["didn't knew","wasn't knowing","didn't know","not knew"],c:2,e:'Use did not + the base form know.'},
+      {t:'Past Simple Question',q:'<span class="blank">___</span> you call Eva yesterday?',a:['Were','Did','Do','Was'],c:1,e:'Past Simple question: Did + subject + base verb.'},
+      {t:'Past Simple Question',q:'Where <span class="blank">___</span> they go after class?',a:['were','did','do','was'],c:1,e:'Use where + did + subject + go.'},
+      {t:'Past Simple Question',q:'What time <span class="blank">___</span> the game start?',a:['was','did','does','were'],c:1,e:'Use did in a Past Simple question.'},
+      {t:'Past Simple Question',q:'<span class="blank">___</span> Sam buy that jacket last week?',a:['Was','Did','Does','Were'],c:1,e:'Last week requires Did + buy.'},
+      {t:'Past Simple Question',q:'Why <span class="blank">___</span> she leave early?',a:['did','was','does','were'],c:0,e:'Past Simple question: why did she leave?'},
+      {t:'Past Simple Negative',q:'He <span class="blank">___</span> the window.',a:["didn't broke","wasn't break","didn't break","not broke"],c:2,e:'Use did not + base verb: break.'},
+      {t:'Past Simple Negative',q:'I <span class="blank">___</span> my phone at home.',a:["didn't left","wasn't leave","don't left","didn't leave"],c:3,e:'Use did not + leave.'},
+      {t:'Past Simple Negative',q:'The students <span class="blank">___</span> the test on Friday.',a:["didn't wrote","weren't write","didn't write","not wrote"],c:2,e:'Use did not + write.'},
+
+      {t:'Past Continuous',q:'At 8 p.m. last night, I <span class="blank">___</span> for my exam.',a:['studied','was studying','were studying','am studying'],c:1,e:'The action was in progress at 8 p.m.'},
+      {t:'Past Continuous',q:'At midnight, they <span class="blank">___</span>.',a:['were sleeping','slept','was sleeping','are sleeping'],c:0,e:'They + were + sleeping.'},
+      {t:'Past Continuous Question',q:'What <span class="blank">___</span> you doing at six?',a:['did','were','was','are'],c:1,e:'Question form: What were you doing?'},
+      {t:'Past Continuous',q:'At that moment, Ella <span class="blank">___</span> a blue coat.',a:['wore','were wearing','was wearing','wearing'],c:2,e:'The situation was in progress at that moment.'},
+      {t:'Past Continuous',q:'We <span class="blank">___</span> for the bus when it began to snow.',a:['waited','were waiting','was waiting','are waiting'],c:1,e:'Waiting was the longer action in progress.'},
+      {t:'Past Continuous Negative',q:'Leo <span class="blank">___</span> at ten; he was reading.',a:["didn't sleeping","wasn't sleeping","weren't sleeping","not slept"],c:1,e:'Past Continuous negative: was not + verb-ing.'},
+      {t:'Past Continuous',q:'At 10:15, the children <span class="blank">___</span> quietly.',a:['were drawing','drew','was drawing','drawing'],c:0,e:'The action was in progress at 10:15.'},
+      {t:'Past Continuous Question',q:'<span class="blank">___</span> Max playing football at five?',a:['Did','Were','Was','Does'],c:2,e:'Max is singular, so use Was.'},
+      {t:'Past Continuous Question',q:'<span class="blank">___</span> your friends waiting outside?',a:['Was','Did','Were','Do'],c:2,e:'Friends is plural, so use Were.'},
+      {t:'Past Continuous',q:'At that moment, I <span class="blank">___</span> to music.',a:['listened','was listening','were listening','listen'],c:1,e:'The action was happening at that moment.'},
+      {t:'Past Continuous',q:'At that moment, rain <span class="blank">___</span> and the wind was blowing.',a:['fell','was falling','were falling','falls'],c:1,e:'Two background actions were in progress.'},
+      {t:'Past Continuous',q:'At 7:30, my parents were in the middle of dinner. They <span class="blank">___</span>.',a:['had dinner','were having dinner','was having dinner','have dinner'],c:1,e:'They were in the middle of the action.'},
+
+      {t:'Past Simple + Continuous',q:'While I <span class="blank">___</span> home, it started to rain.',a:['walked','was walking','were walking','am walking'],c:1,e:'Walking was in progress when the rain started.'},
+      {t:'Past Simple + Continuous',q:'They <span class="blank">___</span> football when the lights went out.',a:['played','were playing','was playing','are playing'],c:1,e:'The football game was already in progress.'},
+      {t:'Past Simple + Continuous',q:'I <span class="blank">___</span> a glass while I was washing the dishes.',a:['was dropping','dropped','drop','were dropping'],c:1,e:'Dropping the glass was a short event.'},
+      {t:'Past Simple + Continuous',q:'The phone <span class="blank">___</span> while she was having a shower.',a:['was ringing','rang','ringed','rings'],c:1,e:'The phone call was a short interruption: rang.'},
+      {t:'Past Simple + Continuous',q:'When the teacher entered, the students <span class="blank">___</span>.',a:['talked','were talking','was talking','are talking'],c:1,e:'Talking was already in progress.'},
+      {t:'Past Simple + Continuous',q:'When I saw Jack, he <span class="blank">___</span> his bike.',a:['rode','was riding','were riding','rides'],c:1,e:'Riding was happening when I saw him.'},
+      {t:'Past Simple + Continuous',q:'We <span class="blank">___</span> when the car suddenly stopped.',a:['drove','were driving','was driving','drive'],c:1,e:'Driving was the longer action.'},
+      {t:'Past Simple + Continuous',q:'The thief opened the window while the parents <span class="blank">___</span>.',a:['slept','were sleeping','was sleeping','sleep'],c:1,e:'The parents were sleeping at that time.'},
+      {t:'Past Simple + Continuous',q:'Amy <span class="blank">___</span> while she was running.',a:['was falling','fell','fall','were falling'],c:1,e:'Falling was a short completed event.'},
+      {t:'Past Simple + Continuous',q:'Dad <span class="blank">___</span> when the smoke alarm went off.',a:['cooked','was cooking','were cooking','cooks'],c:1,e:'Cooking was in progress before the alarm.'},
+      {t:'Past Simple + Continuous',q:'While the dog was sleeping, the cat <span class="blank">___</span> its food.',a:['was stealing','stole','steal','were stealing'],c:1,e:'The cat completed a short action: stole.'},
+      {t:'Past Simple + Continuous',q:'I <span class="blank">___</span> an email when my laptop crashed.',a:['wrote','was writing','were writing','write'],c:1,e:'Writing was interrupted by the crash.'},
+      {t:'Past Simple + Continuous',q:'While we were having a picnic, it <span class="blank">___</span> to rain.',a:['was beginning','began','begin','begun'],c:1,e:'The rain began as a short event.'},
+      {t:'Past Simple + Continuous',q:'The boy <span class="blank">___</span> his leg while he was skiing.',a:['was breaking','broke','breaked','breaks'],c:1,e:'Breaking his leg was a short event.'},
+      {t:'Past Simple + Continuous',q:'When the alarm rang, I <span class="blank">___</span>.',a:['dreamed','was dreaming','were dreaming','am dreaming'],c:1,e:'Dreaming was in progress when the alarm rang.'},
+      {t:'Past Simple + Continuous',q:'Maya <span class="blank">___</span> boxes when she slipped.',a:['carried','was carrying','were carrying','carries'],c:1,e:'Carrying was the longer action.'},
+      {t:'Past Simple + Continuous',q:'While I was cleaning my room, I <span class="blank">___</span> an old ring.',a:['was finding','found','finded','find'],c:1,e:'Finding the ring was a completed event.'},
+      {t:'Past Simple + Continuous',q:'The lights <span class="blank">___</span> once while the storm was getting stronger.',a:['were flashing','flashed','was flashing','flash'],c:1,e:'Once shows a short completed event: flashed.'},
+      {t:'Past Simple + Continuous',q:'We <span class="blank">___</span> a strange noise while we were watching a film.',a:['were hearing','heard','hear','heared'],c:1,e:'Heard is the short event that interrupted watching.'},
+      {t:'Past Simple + Continuous',q:'As the bus was leaving, Tom <span class="blank">___</span>.',a:['was arriving','arrived','were arriving','arrive'],c:1,e:'Tom arrived as a completed event.'},
+      {t:'Mixed Question',q:'What <span class="blank">___</span> you doing when the accident happened?',a:['did','were','was','are'],c:1,e:'Past Continuous question: What were you doing?'},
+      {t:'Mixed Question',q:'<span class="blank">___</span> Emma studying when you called?',a:['Did','Was','Were','Does'],c:1,e:'Emma is singular: Was Emma studying?'},
+      {t:'Mixed Question',q:'<span class="blank">___</span> the lights go out while you were cooking?',a:['Were','Was','Did','Do'],c:2,e:'The short event uses a Past Simple question with Did.'},
+      {t:'Mixed Question',q:'Where <span class="blank">___</span> they going when you saw them?',a:['did','was','were','are'],c:2,e:'They + were going.'},
+
+      {t:'Parallel Actions',q:'While Mum was reading, Dad <span class="blank">___</span> dinner.',a:['cooked','was cooking','were cooking','cooks'],c:1,e:'Both actions were in progress at the same time.'},
+      {t:'Parallel Actions',q:'I was doing my homework while my sister <span class="blank">___</span> the piano.',a:['practised','was practising','were practising','practises'],c:1,e:'Both longer actions were happening together.'},
+      {t:'Parallel Actions',q:'The children <span class="blank">___</span> and shouting while they were playing.',a:['laughed','were laughing','was laughing','laugh'],c:1,e:'Were laughing matches the parallel form were shouting.'},
+      {t:'Parallel Actions',q:'The sun <span class="blank">___</span> and the birds were singing.',a:['shone once','was shining','were shining','shines'],c:1,e:'Two background actions were in progress.'}
+    ];
+
+    const ROWS=6, COLS=7;
+    const state={board:Array.from({length:ROWS},()=>Array(COLS).fill(0)),turn:'player',locked:true,selectedCol:null,currentQ:null,queue:[],score:0,correct:0,attempted:0,streak:0,mistakes:[],lastCell:null,sound:true,gameOver:false};
+    const $=id=>document.getElementById(id);
+    let audioCtx=null,toastTimer=null;
+
+    function shuffle(items){const a=[...items];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+    function tone(kind='click'){
+      if(!state.sound)return;
+      try{audioCtx||=new(window.AudioContext||window.webkitAudioContext)();const now=audioCtx.currentTime;const notes=kind==='good'?[523,659,784]:kind==='bad'?[220,175]:kind==='drop'?[300]:[390];notes.forEach((f,i)=>{const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=kind==='bad'?'triangle':'sine';o.frequency.value=f;g.gain.setValueAtTime(.001,now+i*.07);g.gain.exponentialRampToValueAtTime(.09,now+i*.07+.01);g.gain.exponentialRampToValueAtTime(.001,now+i*.07+.15);o.connect(g).connect(audioCtx.destination);o.start(now+i*.07);o.stop(now+i*.07+.17)})}catch(_){}}
+
+    function startGame(){
+      state.board=Array.from({length:ROWS},()=>Array(COLS).fill(0));state.turn='player';state.locked=false;state.selectedCol=null;state.currentQ=null;
+      state.queue=shuffle(questions);state.score=0;state.correct=0;state.attempted=0;state.streak=0;state.mistakes=[];state.lastCell=null;state.gameOver=false;
+      $('introOverlay').classList.add('hidden');$('resultOverlay').classList.add('hidden');$('review').classList.remove('show');$('reviewBtn').textContent='Review mistakes';
+      buildBoard();renderBoard();updateHUD();setTurn('player');tone('click');
+    }
+
+    function buildBoard(){
+      $('columnButtons').innerHTML=Array.from({length:COLS},(_,c)=>`<button class="column-btn" type="button" data-col="${c}" aria-label="Choose column ${c+1}">${c+1}</button>`).join('');
+      $('board').innerHTML=Array.from({length:ROWS*COLS},(_,i)=>{const r=Math.floor(i/COLS),c=i%COLS;return`<button class="cell" type="button" data-row="${r}" data-col="${c}" aria-label="Row ${r+1}, column ${c+1}"></button>`}).join('');
+      document.querySelectorAll('[data-col].column-btn').forEach(b=>b.addEventListener('click',()=>chooseColumn(Number(b.dataset.col))));
+      document.querySelectorAll('.cell').forEach(cell=>cell.addEventListener('click',()=>chooseColumn(Number(cell.dataset.col))));
+    }
+
+    function renderBoard(dropCell=null){
+      document.querySelectorAll('.cell').forEach(cell=>{
+        const r=Number(cell.dataset.row),c=Number(cell.dataset.col),value=state.board[r][c];cell.classList.remove('winner');cell.innerHTML=value?`<span class="disc ${value===1?'player':'bot'} ${dropCell&&dropCell[0]===r&&dropCell[1]===c?'drop':''}"></span>`:'';
+      });
+      document.querySelectorAll('.column-btn').forEach((b,c)=>b.disabled=state.locked||state.board[0][c]!==0||state.gameOver);
+    }
+
+    function chooseColumn(col){
+      if(state.locked||state.turn!=='player'||state.gameOver)return;
+      if(state.board[0][col]!==0){showToast('This column is full. Choose another column.');return}
+      state.selectedCol=col;document.querySelectorAll('.column-btn').forEach((b,i)=>b.classList.toggle('selected',i===col));askQuestion();
+    }
+
+    function nextQuestion(){if(!state.queue.length)state.queue=shuffle(questions);return state.queue.pop()}
+    function askQuestion(){
+      state.locked=true;renderBoard();state.currentQ=nextQuestion();
+      $('questionTag').textContent=state.currentQ.t;$('columnTarget').textContent=`Yellow chip → Column ${state.selectedCol+1}`;$('questionText').innerHTML=state.currentQ.q;
+      $('answers').innerHTML=state.currentQ.a.map((a,i)=>`<button class="answer-btn" type="button" data-answer="${i}">${a}</button>`).join('');
+      $('feedback').className='feedback';$('feedback').textContent='Answer correctly to place your yellow chip.';
+      document.querySelectorAll('[data-answer]').forEach(b=>b.addEventListener('click',()=>answerQuestion(Number(b.dataset.answer))));
+      $('questionOverlay').classList.remove('hidden');tone('click');
+    }
+
+    function answerQuestion(index){
+      if(!state.locked||!state.currentQ)return;
+      const q=state.currentQ,buttons=[...document.querySelectorAll('[data-answer]')],correct=index===q.c;state.attempted++;buttons.forEach(b=>b.disabled=true);
+      if(correct){
+        state.correct++;state.streak++;state.score+=100+Math.min(100,(state.streak-1)*15);buttons[index].classList.add('correct');$('feedback').className='feedback good';$('feedback').innerHTML='<b>Correct!</b> Your yellow chip is ready. '+q.e;tone('good');updateHUD();setTimeout(()=>{closeQuestion();playerMove(state.selectedCol)},1200);
+      }else{
+        state.streak=0;state.score=Math.max(0,state.score-10);buttons[index].classList.add('wrong');buttons[q.c].classList.add('correct');state.mistakes.push({q:strip(q.q),answer:q.a[q.c],rule:q.e});$('feedback').className='feedback bad';$('feedback').innerHTML='<b>No chip this turn.</b> Correct answer: '+q.a[q.c]+'. '+q.e;tone('bad');updateHUD();setTimeout(()=>{closeQuestion();botTurn()},2100);
+      }
+    }
+
+    function closeQuestion(){$('questionOverlay').classList.add('hidden');document.querySelectorAll('.column-btn').forEach(b=>b.classList.remove('selected'));state.currentQ=null}
+    function findOpenRow(col){for(let r=ROWS-1;r>=0;r--)if(state.board[r][col]===0)return r;return-1}
+    function playerMove(col){
+      const row=findOpenRow(col);if(row<0){state.locked=false;setTurn('player');renderBoard();return}
+      state.board[row][col]=1;state.lastCell=[row,col];renderBoard([row,col]);tone('drop');
+      const win=getWinningLine(1);if(win){finish('player',win);return}if(isDraw()){finish('draw');return}setTimeout(botTurn,650);
+    }
+
+    function botTurn(){
+      if(state.gameOver)return;state.turn='bot';state.locked=true;setTurn('bot');renderBoard();
+      setTimeout(()=>{const col=chooseBotColumn(),row=findOpenRow(col);state.board[row][col]=2;state.lastCell=[row,col];renderBoard([row,col]);tone('drop');const win=getWinningLine(2);if(win){finish('bot',win);return}if(isDraw()){finish('draw');return}state.turn='player';state.locked=false;setTurn('player');renderBoard();},750);
+    }
+
+    function chooseBotColumn(){
+      const valid=Array.from({length:COLS},(_,c)=>c).filter(c=>state.board[0][c]===0);
+      for(const c of valid){const r=findOpenRow(c);state.board[r][c]=2;const win=!!getWinningLine(2);state.board[r][c]=0;if(win)return c}
+      for(const c of valid){const r=findOpenRow(c);state.board[r][c]=1;const win=!!getWinningLine(1);state.board[r][c]=0;if(win)return c}
+      const preferred=[3,3,2,4,2,4,1,5,0,6].filter(c=>valid.includes(c));return preferred[Math.floor(Math.random()*preferred.length)]??valid[0];
+    }
+
+    function getWinningLine(player){
+      const dirs=[[0,1],[1,0],[1,1],[1,-1]];
+      for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++)if(state.board[r][c]===player)for(const[dr,dc]of dirs){const line=[];for(let k=0;k<4;k++){const rr=r+dr*k,cc=c+dc*k;if(rr<0||rr>=ROWS||cc<0||cc>=COLS||state.board[rr][cc]!==player)break;line.push([rr,cc])}if(line.length===4)return line}
+      return null;
+    }
+    function isDraw(){return state.board[0].every(v=>v!==0)}
+
+    function setTurn(who){
+      const player=who==='player';$('turnBanner').classList.toggle('bot',!player);$('turnTitle').textContent=player?'YOUR TURN':'CHRONOBOT';$('turnText').textContent=player?'Choose a column':'is thinking…';$('liveStatus').textContent=player?'Your turn. Choose a column.':'ChronoBot is thinking.';
+    }
+
+    function finish(winner,line=[]){
+      state.gameOver=true;state.locked=true;renderBoard();line.forEach(([r,c])=>document.querySelector(`.cell[data-row="${r}"][data-col="${c}"]`)?.classList.add('winner'));
+      if(winner==='player'){$('resultIcon').textContent='🏆';$('resultTitle').textContent='You connected four!';$('resultCopy').textContent='Great strategy! Your grammar answers built the winning line.';state.score+=250;confetti(42);tone('good')}
+      else if(winner==='bot'){$('resultIcon').textContent='🤖';$('resultTitle').textContent='ChronoBot connected four';$('resultCopy').textContent='Good game! Review your mistakes, then play again with a new question mix.';tone('bad')}
+      else{$('resultIcon').textContent='🤝';$('resultTitle').textContent='The board is full!';$('resultCopy').textContent='A draw is a strong result. Try another game with new questions.';confetti(24)}
+      updateHUD();const accuracy=state.attempted?Math.round(state.correct/state.attempted*100):0;$('finalScore').textContent=state.score;$('finalAccuracy').textContent=accuracy+'%';$('finalQuestions').textContent=state.attempted;
+      $('review').innerHTML=state.mistakes.length?state.mistakes.map(m=>`<div class="review-item">${m.q}<br><b>Correct: ${m.answer}</b> — ${m.rule}</div>`).join(''):'<div class="review-item" style="border-color:var(--green)">Perfect grammar — no mistakes to review!</div>';
+      $('reviewBtn').style.display=state.mistakes.length?'':'none';setTimeout(()=>$('resultOverlay').classList.remove('hidden'),winner==='player'?900:500);
+    }
+
+    function updateHUD(){$('score').textContent=state.score;$('correctCount').textContent=state.correct;$('streak').textContent=state.streak+'×'}
+    function strip(html){const d=document.createElement('div');d.innerHTML=html;return d.textContent}
+    function showToast(text){clearTimeout(toastTimer);$('toast').textContent=text;$('toast').classList.add('show');toastTimer=setTimeout(()=>$('toast').classList.remove('show'),2300)}
+    function confetti(count=28){const colors=['#ffd84f','#ff5fa8','#5fe9ff','#5bf0ae','#9d78ff'];for(let i=0;i<count;i++){const x=document.createElement('i');x.className='confetti';x.style.left=innerWidth/2+'px';x.style.top=innerHeight*.44+'px';x.style.background=colors[i%colors.length];x.style.setProperty('--dx',(Math.random()-.5)*460+'px');x.style.setProperty('--dy',(Math.random()-.72)*350+'px');document.body.appendChild(x);setTimeout(()=>x.remove(),950)}}
+
+    $('startBtn').addEventListener('click',startGame);$('replayBtn').addEventListener('click',startGame);
+    $('reviewBtn').addEventListener('click',()=>{const open=$('review').classList.toggle('show');$('reviewBtn').textContent=open?'Hide mistakes':'Review mistakes'});
+    $('soundBtn').addEventListener('click',()=>{state.sound=!state.sound;$('soundBtn').textContent=state.sound?'🔊':'🔇';$('soundBtn').setAttribute('aria-label',state.sound?'Turn sound off':'Turn sound on');if(state.sound)tone('click')});
+    $('fullBtn').addEventListener('click',async()=>{try{if(!document.fullscreenElement)await $('game').requestFullscreen();else await document.exitFullscreen()}catch(_){}});
+    document.addEventListener('keydown',e=>{if(/^[1-7]$/.test(e.key)&&$('introOverlay').classList.contains('hidden')&&$('questionOverlay').classList.contains('hidden')&&$('resultOverlay').classList.contains('hidden'))chooseColumn(Number(e.key)-1)});
+    buildBoard();renderBoard();updateHUD();
+  </script>
+</body>
+</html>
